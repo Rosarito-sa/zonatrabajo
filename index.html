@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rosarito · Zona de trabajo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plano de arquitecto, sobrio y exacto, para decidir en obra.
+   IDEA: lámina de proyecto básico: modelo grande + planta acotada + cuadro de superficies.
+   PICTURE: modelo 3D navegable de la explanada con cubiertas, módulos y vehículos.
+   COLOUR and TYPE: blanco, negro, planos de hormigón #d8d8d4, amarillo seguridad en el despacho. Hanken Grotesk.
+   LAYOUT: cabecera modesta, modelo a todo ancho, planta y cuadros debajo en dos columnas. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#eee);--mut:light-dark(#5b5b57,#a9a9a3);--con:light-dark(#d8d8d4,#34342f);--line:light-dark(#111,#ddd);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px;font-weight:700}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+.sub{color:var(--mut)}
+.viewer{position:relative;height:min(68vh,640px);min-height:380px;background:var(--con);border-block:1px solid var(--line)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:2px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.hint{font-size:14px;color:var(--mut);margin-top:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg.plan{width:100%;height:auto;display:block;background:var(--bg)}
+svg text{font-family:"Hanken Grotesk",sans-serif;fill:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--con);vertical-align:top}
+th{font-weight:700;border-bottom:1px solid var(--line)}
+td.n{text-align:right;white-space:nowrap}
+ul{margin:0 0 10px;padding-left:20px}li{margin-bottom:4px}
+.note{border-left:4px solid var(--y);padding:8px 0 8px 14px;margin:14px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+.viewer .bar{position:absolute;left:10px;right:10px;bottom:10px;margin:0;z-index:2;gap:6px}.viewer .bar button{min-height:40px;padding:0 12px;font-size:14px;background:rgba(255,255,255,.93);color:#111;border-color:#111}.viewer .bar button[aria-pressed=true]{background:#111;color:#fff}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Zona de trabajo ajustada al área revisada: explanada cercada de 24,4 × 28 m</h1>
+<p class="sub">Rosarito · Propuesta 5 sobre el Proyecto Básico (19.03.2026) · Pabellón de tractores al sur, sobre el antiguo huerto · Medidas de anteproyecto, a confirmar en obra</p>
+</div></header>
+
+<section class="viewer" aria-label="Modelo 3D de la zona de trabajo">
+<div class="load" id="load">Cargando modelo 3D…</div>
+<canvas id="c"></canvas>
+<div class="bar" role="group" aria-label="Vistas">
+<button id="v-gen" aria-pressed="true">Vista general</button>
+<button id="v-casa" aria-pressed="false">Desde la casa (norte)</button>
+<button id="v-pta" aria-pressed="false">Entrada oeste</button>
+<button id="v-pat" aria-pressed="false">Franja exterior este</button>
+<button id="v-ofi" aria-pressed="false">Módulo de oficina</button>
+<button id="v-alm" aria-pressed="false">Almacén y rampa</button>
+<button id="v-pla" aria-pressed="false">Planta</button>
+<button id="t-roof" aria-pressed="false">Quitar cubiertas</button>
+</div>
+</section>
+<div class="band" style="padding-top:0"><div class="wrap">
+<p class="hint">Arrastra para girar, rueda o pellizco para acercar, botón derecho o dos dedos para desplazar. “Quitar cubiertas” deja ver el interior de los módulos.</p>
+</div></div>
+
+<section class="band"><div class="wrap grid">
+<div>
+<h2>Sobre el terreno</h2>
+<p class="sub">Todo queda dentro del área revisada del KML (30,4 × 28 m). Coordenadas reales del KML; el norte arriba.</p>
+<svg class="plan" id="site" viewBox="0 0 100 100" role="img" aria-label="Planta de situación sobre el terreno"></svg>
+<p class="hint">También tienes el archivo <strong>Zona-trabajo-propuesta5.kml</strong> en la carpeta del proyecto para abrirlo en Google Earth sobre la foto aérea.</p>
+<h2 style="margin-top:28px">Planta general acotada</h2>
+<svg class="plan" id="plan" viewBox="-23.5 -19 42.5 37" role="img" aria-label="Planta general de la explanada"></svg>
+<h2 style="margin-top:28px">Módulo de oficina, 6 × 5 m</h2>
+<svg class="plan" id="ofi" viewBox="-1.3 -1.2 9.6 8.5" role="img" aria-label="Planta del módulo de oficina"></svg>
+<h3>Qué lleva cada pieza</h3>
+<ul>
+<li><strong>Despacho (≈ 13,6 m² útiles), con la entrada:</strong> gana todo el rincón noroeste, que antes era vestuario. La mesa de 1,6 × 0,8 m sale de la pared oeste, con el ordenador a un lado y la segunda persona enfrente, y la ventana oeste a un lado. En el rincón norte, que tiene ventana propia, van el archivador con la impresora encima y una estantería, fuera del paso. Split sobre la ventana oeste y cuadro eléctrico junto a la puerta.</li>
+<li><strong>Office (2,5 × 3 m):</strong> encimera de 2 m en la pared este con fregadero, cafetera y microondas, minibar debajo y armario alto encima. Mesita de 0,7 × 0,7 m con 2 sillas junto a la ventana. Desde aquí se pasa al vestuario.</li>
+<li><strong>Vestuario (2 × 2 m):</strong> se entra desde el office. 2 taquillas, banco con perchas y ventana alta. Desde él se pasa al baño.</li>
+<li><strong>Baño (1,8 × 2 m):</strong> separado del vestuario por tabique y puerta. Ducha de 0,8 × 0,8 m con mampara, inodoro con el termo de 30 L encima, y lavabo con espejo. Ventana alta al norte.</li>
+<li><strong>Acabados:</strong> suelo vinílico, panel sándwich gris claro por fuera y persianas de aluminio en las ventanas del despacho y del office.</li>
+</ul>
+</div>
+<div>
+<h2>Últimos cambios</h2>
+<ul>
+<li><strong>Vehículos, torre y gasoil (17.12):</strong> el tractor y las 2 furgonetas pasan a la cubierta sur, que crece de 5 a 6 m de fondo (la maniobra queda en 14,6 m). Bajo la cubierta norte, entre oficina y almacén, queda almacenaje. La torre de agua va al este de la oficina, a la altura del vestuario, y el depósito asoma sobre la cubierta. El gasoil, en su jaula de 2 × 2 × 2 m, va contra la pared oeste del almacén.</li>
+<li><strong>Oficina redistribuida (17.12):</strong> el vestuario pasa al este y se entra a él desde el office; el baño va detrás, separado con tabique y puerta. La franja norte baja de 2,5 a 2 m de fondo y el despacho gana el rincón noroeste (de 8,75 a ≈ 13,6 m² útiles); el office pasa a 2,5 × 3 m.</li>
+<li><strong>Módulo de oficina en detalle (13.12):</strong> despacho con un puesto de ordenador y sitio para una segunda persona enfrente, archivo con la impresora encima y split. Office con encimera (fregadero, café, microondas, minibar debajo) y mesita para dos. Baño-vestuario con ducha, inodoro, lavabo, termo pequeño y 2 taquillas. Persianas en todas las ventanas.</li>
+<li><strong>Área revisada (02.12):</strong> el nuevo KML mide 30,4 × 28,1 m, 3,6 m menos de ancho que el anterior. Para que todo quepa, el cercado pasa de 28 a 24,4 m de ancho. Desaparecen las bandas de grava laterales y la cubierta norte queda casi de malla a malla. Las cubiertas, la oficina, el garaje, el almacén, la maniobra y la franja exterior no cambian.</li>
+<li><strong>Franja este, fuera de la malla:</strong> al norte, una cubierta de 5,5 × 6 m para 2 coches en batería que entran de lado, desde el camino este. Al sur de la puerta van el remolque y las 3 cubas. El paso delante de la puerta queda libre.</li>
+<li><strong>Oficina:</strong> pasa a 6 × 5 m, un metro más ancha, con dos módulos de 6 × 2,5 m. Ahora <strong>se entra por el despacho</strong>, desde el porche.</li>
+<li><strong>Maniobra:</strong> la zona descubierta tiene 14,6 m de fondo, frente a los 17 m de la versión 2, que no cabían en el KML. Las puertas siguen enfrentadas, así que el tractor con remolque cruza de lado a lado sin girar. </li>
+</ul>
+<h2 style="margin-top:22px">Cuadro de medidas</h2>
+<table class="stack">
+<thead><tr><th>Elemento</th><th>Medida</th><th>Notas</th></tr></thead>
+<tbody id="tb"></tbody>
+</table>
+<h3>Cómo funciona el agua</h3>
+<ul>
+<li>La explanada cae un 1,5 % hacia el sur y hacia los lados.</li>
+<li>Una canaleta con rejilla recorre el borde norte, que es por donde baja el agua desde la casa. Recoge también las bajantes de la cubierta norte.</li>
+<li>Desagua por los dos extremos en canaletas laterales que llevan el agua al sur, fuera de la cerca. En las puertas, la rejilla es pisable por el tractor.</li>
+<li>Los módulos están a +0,50 m sobre dados, así que el agua pasa por debajo.</li>
+</ul>
+<div class="note"><strong>Torre de agua de 1.000 L.</strong> Al este de la oficina, a la altura del vestuario, sin tapar ninguna ventana. La torre mide 4,6 m y el depósito asoma por encima de la cubierta norte, que a esa altura está a unos 4,3 m; la chapa necesita un hueco con remate estanco alrededor. Aun así, en la ducha la presión sería de unos 0,2 bar, así que recomiendo mantener la bomba presurizadora.</div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--con)"><div class="wrap">
+<h2>Despacho en la vivienda</h2>
+<p>Lo modelaré cuando sepamos dónde queda la cocina. Contenido previsto: mesa de 1,8 × 0,9 m para dos personas enfrentadas, que sirve también para reuniones de 4; sofá bajo con butaca y mesa baja; cómoda de 1,2 m con la Nespresso; baño completo al lado.</p>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// Ejes: x = este, z = sur (planta: y = sur). Metros.
+const X0=-15.2,X1=9.2,EZ=14;       // explanada cercada 24,4 × 28 (KML revisado: x -15.2..15.2)
+const NC={x0:-14.85,x1:8.85,z0:-13.8,z1:-6.8,hN:4.2,hS:5.0};
+const SC={x0:-14.85,x1:8.85,z0:7.8,z1:13.8,hN:4.2,hS:3.5};
+const OF={x0:-14.55,x1:-8.55,z0:-13.5,z1:-8.5};
+const AL={x0:2.55,x1:8.55,z0:-13.5,z1:-10.5};
+const BAYS=[-8.25,-4.75,-1.25,2.25];const SB=[-12.8,-8.9,-4.95];
+const YD={x0:9.6,x1:15.2,z0:4.5,z1:14};const PK={x0:9.6,x1:15.2,z0:-14,z1:-8,hN:2.8,hS:3.1};
+const GZ=1,GW=5;
+const SITE={"polys": [{"n": "\u00c1rea KML zona de trabajo", "k": "kml", "p": [[-8.96, -37.54], [21.59, -40.12], [18.08, -68.18], [-12.16, -65.48]]}, {"n": "Explanada cercada 24,4 \u00d7 28 m", "k": "fence", "p": [[-8.96, -37.54], [15.56, -39.61], [12.12, -67.64], [-12.16, -65.48]]}, {"n": "Cubierta norte 23,7 \u00d7 7 m", "k": "roof", "p": [[-8.63, -37.77], [15.19, -39.78], [14.33, -46.79], [-9.43, -44.76]]}, {"n": "Cubierta sur 23,7 \u00d7 5 m", "k": "roof", "p": [[-11.22, -60.32], [12.41, -62.41], [11.79, -67.41], [-11.79, -65.31]]}, {"n": "M\u00f3dulo oficina 6 \u00d7 5 m", "k": "mod", "p": [[-8.37, -38.1], [-2.34, -38.6], [-2.92, -43.6], [-8.94, -43.08]]}, {"n": "M\u00f3dulo almac\u00e9n 6 \u00d7 3 m", "k": "mod", "p": [[8.82, -39.54], [14.85, -40.05], [14.48, -43.06], [8.46, -42.55]]}, {"n": "Aparcamiento cubierto 2 coches 5,6 \u00d7 6 m (fuera de la malla)", "k": "roof", "p": [[15.96, -39.64], [21.59, -40.12], [20.84, -46.13], [15.22, -45.65]]}, {"n": "Remolque y cubas (fuera de la malla) 5,6 \u00d7 9,5 m", "k": "yard", "p": [[13.68, -58.17], [19.28, -58.66], [18.08, -68.18], [12.51, -67.68]]}, {"n": "Casa", "k": "bld", "p": [[32.38, 38.52], [25.81, 39.99], [25.44, 37.58], [15.06, 39.65], [14.43, 37.4], [0.87, 39.94], [-2.71, 24.54], [12.26, 22.22], [13.27, 27.27], [14.95, 26.95], [16.3, 32.96], [30.66, 30.44]]}, {"n": "Nave (futuro chill out)", "k": "bld", "p": [[-38.53, 38.39], [-31.7, 36.31], [-25.57, 57.39], [-32.37, 58.67]]}], "gates": [{"n": "Puerta oeste 5 m", "p": [[-10.39, -50.01], [-10.96, -55.0]]}, {"n": "Puerta este 5 m", "p": [[14.02, -52.12], [13.41, -57.13]]}], "dep": [-8.48, -43.93]};
+const rows=[
+["Área del KML (revisado 02.12)","30,4 × 28,1 m (≈ 860 m²)","Límite que no se sobrepasa"],
+["Explanada cercada","24,4 × 28 m (683 m²)","Hormigón en casi todo; la cubierta ocupa el ancho con 0,35 m libres a cada lado"],
+["Cerca","105 m de malla, h 2 m","Postes cada 3 m"],
+["Puertas","2 de 5 m (dos hojas)","Oeste y este, enfrentadas en la zona descubierta"],
+["Cubierta norte","23,7 × 7 m · h 5,0 / 4,2 m","Metálica, a un agua hacia el norte"],
+["Módulo oficina","6 × 5 m (30 m²) · +0,50 m","Despacho ≈ 13,6 m² útiles, office 2,5 × 3, vestuario 2 × 2 y baño 1,8 × 2 separados"],
+["Almacenaje norte","11,1 × 7 m bajo cubierta","Entre oficina y almacén; torre de agua y gasoil en los extremos"],
+["Módulo almacén","6 × 3 m (18 m²) · +0,50 m","Puerta doble de 1,80 m y rampa de 2,5 m (20 %)"],
+["Zona de maniobra","23,7 × 14,6 m descubierta","Paso de puerta a puerta"],
+["Cubierta sur","23,7 × 6 m · h 4,2 / 3,5 m","Tractor y 2 furgonetas (3 plazas de 3,5 m); plantones al este"],["Gasoil agrícola","Jaula de barras 2 × 2 × 2 m","Contra la pared oeste del almacén, bajo la cubierta norte"],
+["Aparcamiento exterior","5,5 × 6 m cubierto · h 3,1 / 2,8 m","2 coches en batería, entrada lateral desde el este; fuera de la malla"],
+["Remolque y 3 cubas","5,5 × 9,5 m, fuera de la malla","Al sur de la puerta este, sobre grava"],
+["Torre de agua","1.000 L sobre torre de 4,6 m","Al este de la oficina, junto al vestuario; asoma sobre la cubierta"]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('tb').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+
+// ---------- planta general ----------
+const R=(x,y,w,h,f,s,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${s||'none'}" stroke-width="0.08" ${extra}/>`;
+const T=(x,y,t,sz=0.9,a='middle',w=400)=>`<text x="${x}" y="${y}" font-size="${sz}" text-anchor="${a}" font-weight="${w}">${t}</text>`;
+const dim=(x1,y1,x2,y2,t,off,k=1)=>{const v=x1===x2;const mx=(x1+x2)/2,my=(y1+y2)/2;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="${.06*k}"/>`+
+ `<line x1="${x1-(v?.4*k:0)}" y1="${y1-(v?0:.4*k)}" x2="${x1+(v?.4*k:0)}" y2="${y1+(v?0:.4*k)}" stroke="currentColor" stroke-width="${.08*k}"/><line x1="${x2-(v?.4*k:0)}" y1="${y2-(v?0:.4*k)}" x2="${x2+(v?.4*k:0)}" y2="${y2+(v?0:.4*k)}" stroke="currentColor" stroke-width="${.08*k}"/>`+
+ (v?`<text x="${mx+off}" y="${my}" font-size="${.85*k}" text-anchor="middle" transform="rotate(-90 ${mx+off} ${my})">${t}</text>`:T(mx,my+off,t,.85*k))};
+const W=(a,b)=>b-a;
+let p='<g style="color:currentColor">';
+p+=R(-15.2,-EZ,30.4,2*EZ,'none','#111','stroke-dasharray="1 .4" stroke-width=".1"');
+p+=R(X0,-EZ,X1-X0,2*EZ,'#e9e2d0');
+p+=R(NC.x0,-EZ,W(NC.x0,NC.x1),2*EZ,'#cfcfca');
+p+=R(9.6,-14,5.6,28,'#f1ece0')+R(YD.x0,YD.z0,W(YD.x0,YD.x1),W(YD.z0,YD.z1),'#e9e2d0','#b97a1e','stroke-dasharray=".4 .2"')+R(PK.x0,PK.z0,5.6,6,'#d8d8d4','#111','stroke-dasharray=".5 .3"');
+for(const z of [-13.6,-10.9])p+=R(10.1,z,4.6,2.5,'none','#888','stroke-dasharray=".2 .2"');
+p+=R(X0,-EZ-.3,X1-X0,.3,'#333')+R(X0-.3,-EZ-.3,.3,2*EZ+.3,'#333')+R(X1,-EZ-.3,.3,2*EZ+.3,'#333');
+p+=`<path d="M${X0} ${GZ-GW/2} V${-EZ} H${X1} V${GZ-GW/2} M${X1} ${GZ+GW/2} V${EZ} H${X0} V${GZ+GW/2}" fill="none" stroke="#2c6e49" stroke-width=".18" stroke-dasharray=".5 .25"/>`;
+for(const x of [X0,X1]){const sx=x<0?-1:1;p+=`<path d="M${x} ${GZ-GW/2} q${-sx*2.2} .3 ${-sx*2.4} 2.4 M${x} ${GZ+GW/2} q${-sx*2.2} -.3 ${-sx*2.4} -2.4" fill="none" stroke="#111" stroke-width=".1"/>`+R(x-.25,GZ-GW/2-.25,.5,.5,'#111')+R(x-.25,GZ+GW/2-.25,.5,.5,'#111')}
+p+=T(X0-1,GZ+.3,'puerta',.6,'end')+T(X0-1,GZ+1.1,'5 m',.6,'end')+T(X1+.6,GZ+.3,'puerta',.5,'start');
+p+=R(NC.x0,NC.z0,W(NC.x0,NC.x1),W(NC.z0,NC.z1),'none','#111','stroke-dasharray="0.5 0.3"')+R(SC.x0,SC.z0,W(SC.x0,SC.x1),W(SC.z0,SC.z1),'none','#111','stroke-dasharray="0.5 0.3"');
+p+=R(OF.x0,OF.z0,6,5,'#fff','#111')+R(OF.x0,OF.z0+2.5,3.5,2.5,'#ffe600','#111');
+p+=R(AL.x0,AL.z0,6,3,'#fff','#111')+R(4.55,AL.z1,2,2.5,'#bbb','#111');
+for(let i=0;i<3;i++)p+=R(SB[i]-1.6,SC.z0+.25,3.2,5.5,'none','#888','stroke-dasharray="0.2 0.2"');p+=R(.35,-13.4,2,2,'#f3d9a6','#111','stroke-dasharray="0.15 0.1"')+T(1.35,-12.3,'gasoil',.45,'middle',700)+T(1.35,-11.75,'2×2×2',.4);
+p+=`<circle cx="-7.75" cy="-12.5" r=".55" fill="#cde" stroke="#111" stroke-width=".08"/>`+T(-7.75,-11.2,"torre agua",.4);
+p+=T(-11.55,-12.2,'OFICINA',.55,'middle',700)+T(-12.8,-9.4,'despacho',.5)+T(-10.6,-7.4,'porche',.5)+T(5.55,-11.8,'ALMACÉN',.55,'middle',700)+T(5.55,-8.9,'rampa',.5);
+p+=['Tractor','Furgoneta','Furgoneta'].map((t,i)=>T(SB[i],10.9,t,.58)).join('');p+=T(-3,-10.6,'ALMACENAJE',.6,'middle',700)+T(-3,-9.8,'bajo cubierta norte',.5);
+p+=T(-3,0,'ZONA DE MANIOBRA DESCUBIERTA',.8,'middle',700)+T(-3,1.2,'paso de tractor con remolque de puerta a puerta',.62);
+p+=`<path d="M${X0+1} ${GZ+3} H${X1-1}" stroke="#2c6e49" stroke-width=".12" stroke-dasharray=".6 .4" marker-end="url(#ar)"/>`;
+p+=T(-3,7.2,'CUBIERTA SUR · vehículos',.6,'middle',700)+T(4.5,10.9,'almacenaje',.55);
+p+=T(12.4,-11.6,'2 COCHES',.5,'middle',700)+T(12.4,-10.9,'cubierto',.45)+`<path d="M16.8 -11 H15.5" stroke="#111" stroke-width=".1" marker-end="url(#ar)"/>`+T(12.4,8.6,'REMOLQUE',.5,'middle',700)+T(12.4,9.4,'y 3 cubas',.45)+T(12.4,-5,'fuera de',.45)+T(12.4,-4.3,'la malla',.45);
+p+=T(12.4,13.2,'límite KML',.45);
+p+=T(-3,-15.1,'canaleta con rejilla · el agua baja desde la casa',.65);
+p+=dim(-15.2,16.5,15.2,16.5,'30,40 m · área KML',1.2)+dim(X0,15.2,X1,15.2,'24,40 m cercado',1.1)+dim(17.2,-EZ,17.2,EZ,'28,00 m',1.2)+dim(NC.x0,-17.4,NC.x1,-17.4,'23,70 m',-.5);
+p+=dim(-21,NC.z0,-21,NC.z1,'7,00',-.2)+dim(-21,NC.z1,-21,SC.z0,'14,60',-.2)+dim(-21,SC.z0,-21,SC.z1,'6,00',-.2);
+p+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2c6e49"/></marker></defs>`;
+p+=`<g transform="translate(15.8,-16.6)"><path d="M0 -1.2 L.5 .4 L0 0 L-.5 .4Z" fill="currentColor"/>${T(0,1.4,'N',.8,'middle',700)}</g>`;
+p+='</g>';
+document.getElementById('plan').innerHTML=p;
+{const all=SITE.polys.flatMap(q=>q.p),xs=all.map(a=>a[0]),ys=all.map(a=>a[1]),mx=Math.min(...xs)-8,Mx=Math.max(...xs)+8,my=Math.min(...ys)-6,My=Math.max(...ys)+6;
+ const sv=document.getElementById('site');sv.setAttribute('viewBox',`${mx} ${-My} ${Mx-mx} ${My-my}`);
+ const st={kml:['none','#111','.35','1.2 .6'],fence:['#e9e2d0','#2c6e49','.3',''],roof:['rgba(90,95,100,.35)','#555','.15',''],mod:['#fff','#111','.15',''],yard:['rgba(185,122,30,.15)','#b97a1e','.2','.8 .4'],bld:['#d8d8d4','#111','.2','']};
+ const pts=q=>q.map(a=>`${a[0]},${-a[1]}`).join(' ');
+ let h=SITE.polys.map(q=>{const [f,c,w,d]=st[q.k];return `<polygon points="${pts(q.p)}" fill="${f}" stroke="${c}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''}><title>${esc(q.n)}</title></polygon>`}).join('');
+ h+=SITE.gates.map(g=>`<polyline points="${pts(g.p)}" stroke="#c0392b" stroke-width=".9" fill="none"/>`).join('');
+ const c=n=>{const q=SITE.polys.find(z=>z.n.startsWith(n)).p;return [q.reduce((s,a)=>s+a[0],0)/q.length,-q.reduce((s,a)=>s+a[1],0)/q.length]};
+ const L=(n,t,dx=0,dy=0,sz=2.2,w=700)=>{const [x,y]=c(n);return T(x+dx,y+dy,t,sz,'middle',w)};
+ h+=L('Casa','CASA',0,.8)+L('Nave','NAVE',0,-13,1.8)+L('Nave','futuro chill out',0,-10.8,1.4,400)+L('Explanada','ZONA DE TRABAJO',0,1,1.8)+L('Aparcamiento','P',0,.5,1.2,700);
+ const [kx,ky]=c('Área KML');h+=T(kx,ky+18,'área del KML (30,4 × 28 m)',1.4,'middle',400);
+ const [hx,hy]=c('Casa'),[zx,zy]=c('Explanada');h+=`<line x1="${hx}" y1="${hy+6}" x2="${zx}" y2="${zy-17}" stroke="#888" stroke-width=".25" stroke-dasharray="1 .8"/>`+T((hx+zx)/2+2,(hy+zy)/2-2,'≈ 86 m',1.6,'start');
+ h+=`<g transform="translate(${Mx-6},${-My+6})"><path d="M0 -3 L1.3 1 L0 0 L-1.3 1Z" fill="currentColor"/>${T(0,3.4,'N',2,'middle',700)}</g>`;
+ h+=`<g transform="translate(${mx+4},${-my-4})"><rect x="0" y="-.6" width="20" height="1.2" fill="currentColor"/><rect x="10" y="-.6" width="10" height="1.2" fill="#fff" stroke="currentColor" stroke-width=".2"/>${T(0,-1.6,'0',1.4)}${T(20,-1.6,'20 m',1.4)}</g>`;
+ sv.innerHTML=h}
+
+// ---------- planta oficina 6 × 5 (x este, y sur; norte arriba) ----------
+const F1='#555',WL='stroke="#111" stroke-width=".08"';
+let o=R(0,0,6,5,'#fff','#111','stroke-width="0.1"');
+o+=`<path d="M0 0H2.2V2H3.5V5H0Z" fill="#fff7b3"/>`;
+o+=`<line x1="2.2" y1="0" x2="2.2" y2="2" ${WL}/><line x1="2.2" y1="2" x2="6" y2="2" ${WL}/><line x1="4" y1="0" x2="4" y2="2" ${WL}/><line x1="3.5" y1="2" x2="3.5" y2="5" ${WL}/>`;
+// huecos de puertas y abatimientos
+o+=`<line x1="4.6" y1="2" x2="5.4" y2="2" stroke="#fff" stroke-width=".14"/><path d="M4.6 2 L4.6 1.2 A.8 .8 0 0 1 5.4 2" fill="none" stroke="#999" stroke-width=".03"/>`;
+o+=`<line x1="4" y1="1.15" x2="4" y2="1.85" stroke="#fff" stroke-width=".14"/><path d="M4 1.15 L3.3 1.15 A.7 .7 0 0 0 4 1.85" fill="none" stroke="#999" stroke-width=".03"/>`;
+o+=`<line x1="3.5" y1="2.6" x2="3.5" y2="3.4" stroke="#fff" stroke-width=".14"/><path d="M3.5 2.6 L4.3 2.6 A.8 .8 0 0 1 3.5 3.4" fill="none" stroke="#999" stroke-width=".03"/>`;
+o+=`<line x1="2.4" y1="5" x2="3.3" y2="5" stroke="#fff" stroke-width=".14"/><path d="M3.3 5 L3.3 4.1 A.9 .9 0 0 0 2.4 5" fill="none" stroke="#999" stroke-width=".03"/>`;
+// ventanas (azul) y persianas
+o+=R(-.08,3.0,.16,1.2,'#8ac','none')+R(.3,4.92,1.5,.16,'#8ac','none')+R(4.2,4.92,.9,.16,'#8ac','none')+R(2.9,-.08,.8,.16,'#8ac','none')+R(5.1,-.08,.8,.16,'#8ac','none')+R(.5,-.08,1.2,.16,'#8ac','none');
+// baño
+o+=R(2.27,.07,.8,.8,'#cde',F1)+T(2.67,.52,'ducha',.16);
+o+=R(3.3,.07,.4,.58,'#eee',F1)+`<circle cx="3.5" cy=".42" r=".15" fill="none" stroke="#999" stroke-width=".03"/>`+T(3.5,.8,'WC',.13);
+o+=R(2.27,1.2,.42,.5,'#eee',F1)+T(2.78,1.5,'lavabo',.13,'start');
+o+=T(2.75,1.9,'BAÑO 3,2 m²',.14,'middle',700);
+// vestuario
+o+=R(4.08,.07,1,.48,'#bbb',F1)+T(4.58,.78,'2 taquillas',.14);
+o+=R(5.52,.3,.4,1.4,'#c9b38f',F1)+`<text x="5.72" y="1" font-size=".13" text-anchor="middle" transform="rotate(-90 5.72 1)">banco</text>`;
+o+=T(4.95,1.5,'VESTUARIO',.15,'middle',700)+T(4.95,1.7,'3,5 m²',.14,'middle',700);
+// despacho
+o+=R(.1,3.2,1.6,.8,'#c9b38f',F1)+T(.9,3.66,'mesa 1,6 × 0,8',.16);
+o+=R(.65,2.65,.5,.45,'#444','none')+T(1.25,2.9,'ordenador',.14,'start')+R(.65,4.1,.5,.45,'#444','none')+T(1.25,4.4,'2ª persona',.14,'start');
+o+=R(.15,.07,.8,.5,'#bbb',F1)+T(.55,.85,'archivo',.14)+T(.55,1.05,'+ impresora',.14)+R(1.1,.07,1,.35,'#ddd',F1)+T(1.6,.65,'estantería',.14);
+o+=R(.05,3.15,.12,.9,'#fff',F1)+T(-.15,2.9,'split',.15,'end');
+o+=R(3.38,4.2,.08,.4,'#fff','#111')+T(3.3,4.45,'cuadro',.13,'end');
+o+=T(2.75,3.75,'DESPACHO',.18,'middle',700)+T(2.75,3.97,'13,6 m²',.15,'middle',700);
+// office
+o+=R(5.4,2.5,.58,2,'#e8e8e8',F1)+R(5.5,2.65,.38,.35,'#bcd','#777');
+o+=`<text x="5.7" y="3.8" font-size=".15" text-anchor="middle" transform="rotate(-90 5.7 3.8)">encimera 2 m</text>`;
+o+=R(3.75,4.1,.7,.7,'#c9b38f',F1)+R(3.89,3.55,.42,.42,'#444','none')+R(4.53,4.24,.42,.42,'#444','none');
+o+=T(4.4,3.0,'OFFICE',.18,'middle',700)+T(4.4,3.23,'6,75 m²',.16,'middle',700);
+o+=T(2.85,5.45,'entrada',.22)+R(0,5.1,6,1.6,'none','#999','stroke-dasharray=".15 .1"')+T(3,6.2,'porche cubierto 1,7 m',.22);o+=`<circle cx="6.8" cy="1" r=".55" fill="#cde" stroke="#555" stroke-width=".04"/>`+T(6.8,1.05,'torre',.15)+T(6.8,1.25,'de agua',.15);
+o+='<g style="color:#b3261e">'+dim(.1,2.3,3.46,2.3,'3,36',-.08,0.22)+dim(2.05,2.04,2.05,4.9,'2,86',-.14,0.22)+dim(.1,1.35,2.16,1.35,'2,06',-.08,0.22)+dim(2.0,.1,2.0,2.04,'1,94',-.14,0.22)
+ +dim(2.24,1.1,3.96,1.1,'1,72',-.08,0.22)+dim(3.8,.1,3.8,1.96,'1,86',-.14,0.22)
+ +dim(4.04,1.25,5.9,1.25,'1,86',-.08,0.22)+dim(5.4,.1,5.4,1.96,'1,86',-.14,0.22)
+ +dim(3.54,2.3,5.9,2.3,'2,36',-.08,0.22)+dim(5.2,2.04,5.2,4.9,'2,86',-.14,0.22)+'</g>';
+o+=dim(0,-.6,6,-.6,'6,00 m',-.12,.3)+dim(7.75,0,7.75,5,'5,00 m',.32,.3);o+=T(3,7.05,'Cotas en rojo: medidas libres en m (panel exterior 10 cm, tabiques 8 cm)',.17);
+o+=T(3,-1,'norte',.22)+T(-.6,2.6,'oeste',.2)+T(7.3,3.2,'almacenaje →',.18,'middle');
+document.getElementById('ofi').innerHTML=o;
+
+// ---------- 3D ----------
+if(!window.THREE){document.getElementById('load').textContent='No se ha podido cargar el visor 3D. La planta y las medidas siguen disponibles abajo.';}
+else{
+const cv=document.getElementById('c');
+const rd=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
+const sc=new THREE.Scene();sc.background=new THREE.Color(0xdfe6e8);sc.fog=new THREE.Fog(0xdfe6e8,90,190);
+const cam=new THREE.PerspectiveCamera(40,1,.1,500);
+const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2.05;
+sc.add(new THREE.HemisphereLight(0xffffff,0x8a7f66,.5));
+const sun=new THREE.DirectionalLight(0xfff4e0,.7);sun.position.set(25,45,30);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,far:130});sun.shadow.mapSize.set(2048,2048);sc.add(sun);
+const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85,metalness:0});
+const mat={grass:M(0x8f8d5f),grav:M(0xbfb397),con:M(0xa9a9a4),steel:new THREE.MeshStandardMaterial({color:0x5e6366,roughness:.5,metalness:.6}),
+ roof:new THREE.MeshStandardMaterial({color:0x8d9396,roughness:.5,metalness:.5,side:THREE.DoubleSide}),panel:M(0xf2f2ee),yel:M(0xffe600),dark:M(0x2b2b2b),
+ glass:new THREE.MeshStandardMaterial({color:0x7fa6b8,roughness:.1,metalness:.2}),wood:M(0xb08a5c),door:M(0x6b6f72),red:M(0xb3261e),white:M(0xf4f4f4),
+ blue:M(0x3b6e8f),tank:M(0x2f2f2f),pal:M(0xc8a46a),sack:M(0xe6e0d2),green:M(0x4f7a3a),cer:M(0xe8e8e8),post:M(0x2c6e49),
+ vin:M(0xd8d2c4),glass2:new THREE.MeshStandardMaterial({color:0xbfd8e2,transparent:true,opacity:.35}),mesh:new THREE.MeshStandardMaterial({color:0x2c6e49,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false})};
+const roofs=[];
+function B(w,h,d,x,y,z,m,par=sc){const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.position.set(x,y+h/2,z);g.castShadow=g.receiveShadow=true;par.add(g);return g}
+function Cyl(r,h,x,y,z,m,rot){const g=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),m);g.position.set(x,y,z);if(rot)g.rotation[rot[0]]=rot[1];g.castShadow=true;sc.add(g);return g}
+function label(t,x,y,z,s=1){const c=document.createElement('canvas'),g=c.getContext('2d'),F='600 52px Hanken Grotesk, system-ui, sans-serif';g.font=F;
+ const Wd=Math.ceil(g.measureText(t).width)+48;c.width=Wd;c.height=88;g.font=F;g.fillStyle='rgba(17,17,17,.85)';g.fillRect(0,0,Wd,88);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,Wd/2,46);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(Wd/88*1.1*s,1.1*s,1);sp.position.set(x,y,z);sp.renderOrder=9;sc.add(sp);return sp}
+// terreno y pavimentos
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mat.grass);gr.rotation.x=-Math.PI/2;gr.position.y=-.03;gr.receiveShadow=true;sc.add(gr);
+B(X1-X0,.03,2*EZ,(X0+X1)/2,-.02,0,mat.grav);B(W(NC.x0,NC.x1),.04,2*EZ-.6,(NC.x0+NC.x1)/2,-.01,0,mat.con);B(5.6,.03,28,12.4,-.02,0,mat.grav);
+B(X1-X0,.06,.3,(X0+X1)/2,-.02,-EZ+.15,mat.dark);B(.3,.06,2*EZ,X0+.15,-.02,0,mat.dark);B(.3,.06,2*EZ,X1-.15,-.02,0,mat.dark);
+for(let x=X0;x<=X1;x+=.6)B(.05,.07,.3,x,-.02,-EZ+.15,mat.steel);
+for(const [a,b,c,d] of [[-15.2,-14,15.2,-14],[15.2,-14,15.2,14],[15.2,14,-15.2,14],[-15.2,14,-15.2,-14]]){const L=Math.hypot(c-a,d-b);const k=Math.round(L/1.2);for(let i=0;i<k;i+=2)B(L/k*.9,.02,.08,a+(c-a)*(i+.5)/k,0,b+(d-b)*(i+.5)/k,mat.yel).rotation.y=-Math.atan2(d-b,c-a)}
+// cerca de malla
+function fence(x0,z0,x1,z1){const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/3));
+ for(let i=0;i<=n;i++){const t=i/n;B(.07,2,.07,x0+(x1-x0)*t,0,z0+(z1-z0)*t,mat.post)}
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(L,1.9),mat.mesh);m.position.set((x0+x1)/2,1.0,(z0+z1)/2);m.rotation.y=-Math.atan2(z1-z0,x1-x0);sc.add(m);
+ B(L,.04,.04,(x0+x1)/2,1.96,(z0+z1)/2,mat.post).rotation.y=-Math.atan2(z1-z0,x1-x0)}
+fence(X0,-EZ,X1,-EZ);fence(X0,EZ,X1,EZ);
+fence(X0,-EZ,X0,GZ-GW/2);fence(X0,GZ+GW/2,X0,EZ);fence(X1,-EZ,X1,GZ-GW/2);fence(X1,GZ+GW/2,X1,EZ);
+function gate(x,open){for(const s of [-1,1]){const g=new THREE.Group();g.position.set(x,0,GZ+s*GW/2);
+ const lw=GW/2-.05,f=(w,h,d,xx,yy,zz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat.steel);b.position.set(xx,yy,zz);b.castShadow=true;g.add(b)};
+ f(.06,2,.06,0,1,-s*.03);f(.06,2,.06,0,1,-s*lw);f(.06,.06,lw,0,1.97,-s*lw/2);f(.06,.06,lw,0,.1,-s*lw/2);f(.04,.04,Math.hypot(lw,1.8),0,1,-s*lw/2);
+ g.children[4].rotation.x=s*Math.atan2(1.8,lw);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(lw,1.85),mat.mesh);m.rotation.y=Math.PI/2;m.position.set(0,1.02,-s*lw/2);g.add(m);
+ g.rotation.y=open?(x<0?-s:s)*.9:0;sc.add(g);B(.16,2.3,.16,x,0,GZ+s*(GW/2+.08),mat.dark)}}
+gate(X0,true);gate(X1,false);
+// cubiertas
+function roof(c){const L=c.z1-c.z0,dh=c.hS-c.hN,len=Math.hypot(L,dh);
+ const g=new THREE.Mesh(new THREE.BoxGeometry(c.x1-c.x0,.08,len),mat.roof);g.position.set((c.x0+c.x1)/2,(c.hN+c.hS)/2+.04,(c.z0+c.z1)/2);g.rotation.x=-Math.atan2(dh,L);g.castShadow=g.receiveShadow=true;sc.add(g);roofs.push(g);
+ roofs.push(B(c.x1-c.x0,.25,.15,(c.x0+c.x1)/2,c.hN-.25,c.z0+.2,mat.steel),B(c.x1-c.x0,.25,.15,(c.x0+c.x1)/2,c.hS-.25,c.z1-.2,mat.steel))}
+[-14.75,-8.4,-4.75,-1.25,2.4,8.75].forEach(x=>{B(.18,NC.hS,.18,x,0,NC.z1-.2,mat.steel);B(.18,NC.hN,.18,x,0,NC.z0+.2,mat.steel)});
+roof(NC);
+[-14.75,-6.9,0.9,8.75].forEach(x=>{B(.18,SC.hN,.18,x,0,SC.z0+.2,mat.steel);B(.18,SC.hS,.18,x,0,SC.z1-.2,mat.steel)});
+roof(SC);
+[[9.8,-13.8],[15.0,-13.8],[9.8,-8.2],[15.0,-8.2],[9.8,-11],[15.0,-11]].forEach(([x,z])=>B(.14,z<-12?PK.hN:z>-9?PK.hS:(PK.hN+PK.hS)/2,.14,x,0,z,mat.steel));roof(PK);
+function car(z,c){B(4.4,.8,1.8,12.4,.3,z,c);B(2.4,.65,1.6,12.2,1.1,z,mat.glass);[[-1.4,-.8],[1.4,-.8],[-1.4,.8],[1.4,.8]].forEach(([a,b])=>Cyl(.33,.22,12.4+a,.33,z+b,mat.dark,['x',Math.PI/2]))}
+car(-12.4,mat.red);car(-9.6,mat.white);
+// módulos
+function module(m,h){const {x0,x1,z0,z1}=m;for(let x=x0+.3;x<=x1;x+=1.4)for(const z of [z0+.3,(z0+z1)/2,z1-.3])B(.35,.35,.35,x,0,z,mat.con);
+ B(x1-x0,.15,z1-z0,(x0+x1)/2,.35,(z0+z1)/2,mat.steel);const t=.1,cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=z1-z0;
+ B(w,h,t,cx,.5,z0+t/2,mat.panel);B(w,h,t,cx,.5,z1-t/2,mat.panel);B(t,h,d,x0+t/2,.5,cz,mat.panel);B(t,h,d,x1-t/2,.5,cz,mat.panel);
+ roofs.push(B(w+.1,.15,d+.1,cx,.5+h,cz,mat.panel))}
+module(OF,2.6);
+const ox=OF.x0,oz=OF.z0;   // esquina NO; 6 (x) × 5 (z)
+B(2.4,2.6,.08,ox+3.4,.5,oz+2,mat.panel);B(.6,2.6,.08,ox+5.7,.5,oz+2,mat.panel);B(.8,.55,.08,ox+5,2.55,oz+2,mat.panel);   // tabique norte, puerta office-vestuario x 4.6–5.4
+B(.08,2.6,2,ox+2.2,.5,oz+1,mat.panel);B(.08,2.6,1.15,ox+4,.5,oz+.575,mat.panel);B(.08,2.6,.15,ox+4,.5,oz+1.925,mat.panel);B(.08,.55,.7,ox+4,2.55,oz+1.5,mat.panel);  // baño, puerta desde el vestuario
+B(.08,2.6,.6,ox+3.5,.5,oz+2.3,mat.panel);B(.08,2.6,1.6,ox+3.5,.5,oz+4.2,mat.panel);B(.08,.55,.8,ox+3.5,2.55,oz+3,mat.panel);  // despacho/office, puerta z 2.6–3.4
+B(1.5,1.2,.04,ox+1.05,1.4,OF.z1+.02,mat.glass);B(.04,1.2,1.2,ox-.02,1.4,oz+3.6,mat.glass);B(.9,1.0,.04,ox+4.65,1.6,OF.z1+.02,mat.glass);
+B(.8,.45,.04,ox+3.3,2.15,oz-.02,mat.glass);B(.8,.45,.04,ox+5.5,2.15,oz-.02,mat.glass);B(1.2,.8,.04,ox+1.1,1.7,oz-.02,mat.glass);
+B(1.6,.18,.18,ox+1.05,2.62,OF.z1+.1,mat.door);B(.18,.18,1.3,ox-.1,2.62,oz+3.6,mat.door);B(1.0,.18,.18,ox+4.65,2.62,OF.z1+.1,mat.door);B(1.3,.18,.18,ox+1.1,2.62,oz-.1,mat.door);   // ventanas y cajones de persiana
+B(.9,2.05,.04,ox+2.85,.5,OF.z1+.02,mat.door);
+for(let i=0;i<3;i++)B(1.1,.17*(3-i),.3,ox+2.85,0,OF.z1+.15+.3*i,mat.con);
+B(5.8,.01,4.8,ox+3,.5,oz+2.5,mat.vin);
+// baño
+B(.8,.06,.8,ox+2.67,.5,oz+.47,mat.blue);B(.8,1.9,.02,ox+2.67,.56,oz+.87,mat.glass2);
+B(.4,.4,.58,ox+3.5,.5,oz+.36,mat.white);B(.4,.4,.16,ox+3.5,.9,oz+.12,mat.white);Cyl(.2,.6,ox+3.5,2.55,oz+.28,mat.white);
+B(.42,.85,.5,ox+2.48,.5,oz+1.45,mat.white);B(.02,.6,.5,ox+2.25,1.75,oz+1.45,mat.glass);
+// vestuario
+for(let i=0;i<2;i++)B(.48,1.8,.48,ox+4.33+i*.5,.5,oz+.31,mat.door);B(.4,.45,1.4,ox+5.72,.5,oz+1.0,mat.wood);B(.04,.04,1.3,ox+5.92,2.1,oz+1.0,mat.steel);
+// despacho
+B(1.6,.75,.8,ox+.9,.5,oz+3.6,mat.wood);B(.55,.35,.04,ox+.9,1.33,oz+3.4,mat.dark);B(.06,.08,.06,ox+.9,1.25,oz+3.4,mat.dark);
+B(.5,.9,.5,ox+.9,.5,oz+2.87,mat.dark);B(.5,.9,.5,ox+.9,.5,oz+4.32,mat.dark);
+B(.8,1.0,.5,ox+.55,.5,oz+.32,mat.door);B(.5,.3,.4,ox+.55,1.5,oz+.32,mat.white);B(1,1.8,.35,ox+1.6,.5,oz+.25,mat.wood);
+B(.22,.28,.9,ox+.16,2.72,oz+3.6,mat.white);B(.3,.55,.75,ox-.32,.6,oz+3.6,mat.white);   // split y unidad exterior
+B(.06,.5,.35,ox+3.42,1.5,oz+4.4,mat.white);   // cuadro eléctrico
+// office
+B(.58,.9,2,ox+5.69,.5,oz+3.5,mat.cer);B(.4,.02,.35,ox+5.69,1.4,oz+2.83,mat.steel);B(.15,.3,.25,ox+5.72,1.4,oz+3.4,mat.red);B(.45,.27,.35,ox+5.7,1.4,oz+3.9,mat.dark);
+B(.35,.7,1.8,ox+5.8,2.05,oz+3.5,mat.cer);
+B(.7,.75,.7,ox+4.1,.5,oz+4.45,mat.wood);B(.42,.85,.42,ox+4.1,.5,oz+3.76,mat.dark);B(.42,.85,.42,ox+4.74,.5,oz+4.45,mat.dark);
+module(AL,2.6);B(1.8,2.2,.05,5.55,.5,AL.z1+.03,mat.door);
+const rp=new THREE.Mesh(new THREE.BoxGeometry(2,.1,2.55),mat.steel);rp.position.set(5.55,.27,AL.z1+1.25);rp.rotation.x=Math.atan2(.5,2.5);rp.castShadow=rp.receiveShadow=true;sc.add(rp);
+B(5.6,2.2,.5,5.55,.5,AL.z0+.4,mat.wood);B(.9,.9,1.4,3.5,.5,AL.z0+1.8,mat.green);
+// torre de agua junto al vestuario, asomando sobre la cubierta norte
+[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].forEach(([a,b])=>B(.12,4.6,.12,-7.75+a,0,-12.5+b,mat.steel));
+for(const y of [1.5,3])B(1.1,.06,1.1,-7.75,y,-12.5,mat.steel);
+B(1.3,.1,1.3,-7.75,4.6,-12.5,mat.steel);Cyl(.55,1.2,-7.75,5.3,-12.5,mat.tank);B(.05,4.4,.05,-7.75+.62,.2,-12.5+.3,mat.dark);B(.05,4.4,.05,-7.75+.62,.2,-12.5-.3,mat.dark);
+for(let y=.5;y<4.6;y+=.35)B(.04,.04,.6,-7.75+.62,y,-12.5,mat.dark);
+// depósito de gasoil en jaula de barras, contra la pared oeste del almacén
+(function(){const cx=1.35,cz=-12.4,s=2;for(const a of [-1,1])for(const b of [-1,1])B(.06,s,.06,cx+a*.97,0,cz+b*.97,mat.steel);
+for(const y of [0,1,1.97])for(const a of [-1,1]){B(s,.05,.05,cx,y,cz+a*.97,mat.steel);B(.05,.05,s,cx+a*.97,y,cz,mat.steel)}
+for(let k=-.75;k<=.76;k+=.25){for(const a of [-1,1]){B(.03,s,.03,cx+k,0,cz+a*.97,mat.steel);B(.03,s,.03,cx+a*.97,0,cz+k,mat.steel)}}
+B(1.5,.25,1.5,cx,.05,cz,mat.green);B(1.4,1.3,1.4,cx,.3,cz,mat.red);B(.15,.2,.15,cx+.3,1.6,cz,mat.dark)})();
+// vehículos
+function wheel(x,y,z,r,w){Cyl(r,w,x,y,z,mat.dark,['z',Math.PI/2])}
+function tractor(x,z){B(1.2,1.1,2.6,x,.9,z,mat.red);B(1.4,1.4,1.4,x,1.9,z+.5,mat.glass);B(1.5,.08,1.6,x,3.3,z+.5,mat.red);
+ wheel(x-1,.85,z+.6,.85,.5);wheel(x+1,.85,z+.6,.85,.5);wheel(x-.85,.5,z-1.1,.5,.35);wheel(x+.85,.5,z-1.1,.5,.35)}
+function van(x,z){B(2,2.1,5.2,x,.35,z,mat.white);B(1.9,.7,.05,x,1.5,z+2.6,mat.glass);[[-1,1.7],[1,1.7],[-1,-1.7],[1,-1.7]].forEach(([a,b])=>wheel(x+a,.36,z+b,.36,.25))}
+tractor(SB[0],10.6);van(SB[1],10.9);van(SB[2],10.9);
+// remolque y cubas
+B(2.3,.2,4.6,12.4,.75,11.6,mat.steel);wheel(11.2,.45,11.6,.45,.3);wheel(13.6,.45,11.6,.45,.3);B(2.3,.5,.1,12.4,.95,9.35,mat.steel);
+for(let i=0;i<3;i++){Cyl(.75,3.2,10.6+i*1.65,1.25,6.7,mat.blue,['x',Math.PI/2]);B(.3,.5,2.6,10.6+i*1.65,0,6.7,mat.steel)}
+// almacenaje bajo cubierta norte (entre oficina y almacén) y resto de la sur
+for(let i=0;i<5;i++){B(1.2,.15,1,-6.1+i*1.4,0,-12.9,mat.pal);B(1.1,.8,.9,-6.1+i*1.4,.15,-12.9,mat.sack)}
+for(let i=0;i<3;i++){B(1.2,.15,1,-5.4+i*1.4,0,-11.4,mat.pal);B(1.1,1.1,.9,-5.4+i*1.4,.15,-11.4,mat.wood)}
+for(let i=0;i<4;i++)for(let j=0;j<2;j++){B(1.2,.15,1,2+i*1.4,0,10+j*1.3,mat.pal);for(let k=0;k<6;k++)Cyl(.12,.5,1.7+i*1.4+(k%3)*.3,.4,9.8+j*1.3+Math.floor(k/3)*.4,mat.green)}
+// etiquetas
+label('Oficina 6×5',-11.55,6.4,-11,.8);label('Almacén 6×3',5.55,6.4,-12,.8);label('Almacenaje',-3,6.6,-8.5,.9);label('Gasoil',1.35,3.2,-12.4,.7);label('Zona de maniobra · 14,6 m',-3,1.8,1,.9);
+label('Cubierta sur · vehículos',-6,5.6,10.8,.9);label('Torre de agua 1.000 L',-6.2,7.9,-12.5,.75);label('Puerta oeste',X0-1,3,GZ,.75);label('Puerta este',X1+1.5,3,GZ+3,.75);label('2 coches cubiertos',12.4,4.4,-11,.7);label('Remolque y cubas',12.4,3.6,9,.7);label('Límite KML',15.2,1.2,8,.6);label('↑ Casa a ~86 m',0,2.2,-26,.9);
+// vistas
+const V={gen:[[30,25,32],[-1,1,0]],casa:[[-2,16,-48],[-1,1,0]],pta:[[-36,6,4],[-3,1.5,0]],pat:[[26,10,6],[11.5,1,0]],ofi:[[-10.2,14,-3.5],[-11.55,.5,-11.2]],alm:[[10.5,6,-3.5],[5.5,1.2,-11]],pla:[[0,62,.01],[0,0,0]]};
+let anim=null,hidden=false;
+function toggleRoof(){hidden=!hidden;roofs.forEach(r=>r.visible=!hidden);document.getElementById('t-roof').setAttribute('aria-pressed',hidden)}
+function go(k){const [p,t]=V[k];anim={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),s:performance.now()};
+ document.querySelectorAll('.bar button[id^=v-]').forEach(b=>b.setAttribute('aria-pressed',b.id==='v-'+k));
+ if((k==='ofi'||k==='pla')!==hidden)toggleRoof();sc.children.forEach(c=>{if(c.isSprite)c.visible=k!=='ofi'})}
+Object.keys(V).forEach(k=>document.getElementById('v-'+k).addEventListener('click',()=>go(k)));
+document.getElementById('t-roof').addEventListener('click',toggleRoof);
+cam.position.set(...V.gen[0]);ctl.target.set(...V.gen[1]);
+const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size(){const w=cv.clientWidth,h=cv.clientHeight;rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+function loop(now){requestAnimationFrame(loop);if(anim){let u=red?1:Math.min(1,(now-anim.s)/900);u=u<.5?2*u*u:1-(-2*u+2)**2/2;
+ cam.position.lerpVectors(anim.p0,anim.p1,u);ctl.target.lerpVectors(anim.t0,anim.t1,u);if(u>=1)anim=null}
+ ctl.update();rd.render(sc,cam)}
+document.getElementById('load').remove();requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>
